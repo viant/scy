@@ -342,3 +342,25 @@ all compatible with Apache License, Version 2. Please see individual files for d
 Authors:
 
 - Adrian Witas
+
+### Secret locations from the environment
+
+Pass a location such as `${env.DB_SECRET}` or
+`${env.SECRET_DIR}/database.json` to `scy.NewResource` or
+`scy.EncodedResource`. A backtick-quoted variable name is also supported.
+
+```go
+ref := scy.EncodedResource("${env.DB_SECRET}").Decode(ctx, nil)
+secret, err := scy.New().Load(ctx, ref)
+if err != nil {
+    return err
+}
+dsn := secret.Expand("${Username}:${Password}@tcp(localhost:3306)/example?parseTime=true")
+```
+
+Set the variable to a resource location or an encoded location with its
+optional key. Each load reads the current value. Empty, unset, recursive
+or conflicting references fail unless an explicit fallback succeeds.
+Only use trusted configuration for resource locations. Environment expansion
+applies to locations during loading. Secret contents and DSN substitution
+retain their existing semantics.

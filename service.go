@@ -100,8 +100,23 @@ func (s *Service) loadKeyCipher(resourceKey string) (*kms.Key, kms.Cipher, error
 // Load loads secret
 func (s *Service) Load(ctx context.Context, resource *Resource) (*Secret, error) {
 	data := resource.Data
-	secret, err := s.load(ctx, resource, data)
+	var secret *Secret
+	var err error
+	if len(data) == 0 && strings.Contains(resource.URL, envPrefix) {
+		var resolved *Resource
+		if resolved, err = resource.resolveLocation(ctx); err == nil {
+			secret, err = s.load(ctx, resolved, data)
+			if err != nil {
+				err = &locationError{err}
+			}
+		}
+	} else {
+		secret, err = s.load(ctx, resource, data)
+	}
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		if resource.Fallback != nil {
 			return s.Load(ctx, resource.Fallback)
 		}

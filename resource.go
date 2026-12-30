@@ -87,7 +87,7 @@ func (e EncodedResource) Decode(ctx context.Context, target interface{}) *Resour
 		key = URL[index+1:]
 		URL = URL[:index]
 	}
-	if url.IsRelative(URL) { //try to resolve relative URL
+	if !strings.Contains(URL, envPrefix) && url.IsRelative(URL) { // Resolve templates at load time.
 		fs := afs.New()
 		candidate := url.Join(os.Getenv("HOME"), ".secret", URL)
 		if ok, _ := fs.Exists(ctx, candidate); ok {
